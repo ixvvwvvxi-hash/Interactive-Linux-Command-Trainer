@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Linux Command Trainer</title>
+<style>
+    body { font-family: sans-serif; background:#0f1b2d; color:#e6edf3;
+           display:flex; justify-content:center; padding:30px 15px; margin:0; }
+    .box { background:#16243d; border-radius:12px; width:100%; max-width:640px;
+           padding:26px; box-shadow:0 8px 30px rgba(0,0,0,.4); }
+    h1 { margin:0 0 4px 0; font-size:22px; color:#fff; }
+    .sub { color:#8fa3bf; font-size:13px; margin-bottom:18px; }
+    .progress { font-size:12px; color:#7fd18c; margin-bottom:10px; }
+    .task { background:#0f1b2d; border-left:4px solid #2d7dd2; padding:12px 14px;
+            border-radius:0 6px 6px 0; margin-bottom:14px; }
+    .task .label { font-size:11px; color:#5b9bd5; text-transform:uppercase;
+                   letter-spacing:.5px; font-weight:bold; }
+    .task .desc { margin-top:5px; font-size:14px; }
+    .term { background:#000; border-radius:6px; padding:12px; font-family:'Courier New',monospace;
+            font-size:14px; display:flex; align-items:center; }
+    .term .prompt { color:#7fd18c; margin-right:8px; white-space:nowrap; }
+    .term input { background:transparent; border:none; color:#fff; font-family:inherit;
+                  font-size:14px; flex:1; outline:none; }
+    .feedback { margin-top:12px; font-size:14px; min-height:22px; }
+    .ok { color:#7fd18c; }
+    .no { color:#ff7b72; }
+    .hint { color:#e3b341; font-size:13px; margin-top:6px; }
+    button { margin-top:14px; background:#2d7dd2; color:#fff; border:none;
+             padding:10px 16px; border-radius:6px; cursor:pointer; font-size:14px; }
+    .done { text-align:center; padding:20px; }
+    .done h2 { color:#7fd18c; }
+</style>
+</head>
+<body>
+    <div class="box">
+        <h1>Linux Command Trainer</h1>
+        <p class="sub">Practise the essential commands. Type each one and press Enter.</p>
+        <div class="progress" id="progress"></div>
+
+        <div id="lesson">
+            <div class="task">
+                <div class="label">Task</div>
+                <div class="desc" id="taskDesc"></div>
+            </div>
+
+            <div class="term">
+                <span class="prompt">analyst@trainer:~$</span>
+                <input type="text" id="cmd" autocomplete="off" autofocus
+                       placeholder="type your command and press Enter">
+            </div>
+
+            <div class="feedback" id="feedback"></div>
+            <div class="hint" id="hint"></div>
+            <button id="hintBtn" onclick="showHint()">Show hint</button>
+        </div>
+
+        <div id="finish" class="done" style="display:none;">
+            <h2>✅ Well done!</h2>
+            <p>You completed all the tasks. You now know the core commands for navigating Linux.</p>
+        </div>
+    </div>
+
+<script>
+    // ---- The lesson: each task has a description, the accepted answer(s), and a hint ----
+    const tasks = [
+        {
+            desc: "List the files in the current folder.",
+            answers: ["ls"],
+            hint: "The command is two letters: 'list'."
+        },
+        {
+            desc: "List ALL files, including hidden ones, in long detailed format.",
+            answers: ["ls -la", "ls -al", "ls -a -l", "ls -l -a"],
+            hint: "Combine ls with the -l (long) and -a (all) options."
+        },
+        {
+            desc: "Show which folder you are currently in (print working directory).",
+            answers: ["pwd"],
+            hint: "Three letters: 'print working directory'."
+        },
+        {
+            desc: "Move into a folder called 'documents'.",
+            answers: ["cd documents", "cd documents/"],
+            hint: "Use 'cd' (change directory) followed by the folder name."
+        },
+        {
+            desc: "Go back up to the parent folder.",
+            answers: ["cd ..", "cd .."],
+            hint: "'cd' followed by two dots means 'up one level'."
+        },
+        {
+            desc: "Display the contents of a file called 'readme.txt'.",
+            answers: ["cat readme.txt"],
+            hint: "'cat' prints a file's contents to the screen."
+        },
+        {
+            desc: "Search every file on the system for the word 'FLAG' (ignore errors).",
+            answers: ["grep -r \"FLAG\" / 2>/dev/null", "grep -r FLAG / 2>/dev/null",
+                      "grep -r 'FLAG' / 2>/dev/null"],
+            hint: "Use 'grep -r' to search recursively, starting from / , adding 2>/dev/null to hide errors."
+        },
+        {
+            desc: "Find all files whose name ends with '.flag' (ignore errors).",
+            answers: ["find / -name \"*.flag\" 2>/dev/null", "find / -name '*.flag' 2>/dev/null",
+                      "find / -name *.flag 2>/dev/null"],
+            hint: "Use 'find / -name' with a pattern like \"*.flag\"."
+        }
+    ];
+
+    let current = 0;
+
+    const cmd = document.getElementById("cmd");
+    const feedback = document.getElementById("feedback");
+    const hintEl = document.getElementById("hint");
+    const taskDesc = document.getElementById("taskDesc");
+    const progress = document.getElementById("progress");
+
+    function loadTask() {
+        taskDesc.innerText = tasks[current].desc;
+        progress.innerText = "Task " + (current + 1) + " of " + tasks.length;
+        feedback.innerText = "";
+        hintEl.innerText = "";
+        cmd.value = "";
+        cmd.focus();
+    }
+
+    function normalize(s) {
+        // tidy spacing so small differences don't fail a correct answer
+        return s.trim().replace(/\s+/g, " ");
+    }
+
+    function checkCommand() {
+        const typed = normalize(cmd.value);
+        const accepted = tasks[current].answers.map(normalize);
+
+        if (accepted.includes(typed)) {
+            feedback.innerHTML = '<span class="ok">✅ Correct! Well done.</span>';
+            current++;
+            if (current >= tasks.length) {
+                setTimeout(() => {
+                    document.getElementById("lesson").style.display = "none";
+                    document.getElementById("finish").style.display = "block";
+                }, 700);
+            } else {
+                setTimeout(loadTask, 900);
+            }
+        } else {
+            feedback.innerHTML = '<span class="no">❌ Not quite. Try again, or use the hint.</span>';
+        }
+    }
+
+    function showHint() {
+        hintEl.innerText = "💡 " + tasks[current].hint;
+    }
+
+    cmd.addEventListener("keydown", function(e) {
+        if (e.key === "Enter") checkCommand();
+    });
+
+    loadTask();
+</script>
+</body>
+</html>
